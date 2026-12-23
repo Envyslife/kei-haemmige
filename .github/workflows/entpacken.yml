@@ -1,0 +1,30 @@
+name: App aus ZIP entpacken
+on:
+  push:
+    branches: [main]
+    paths: ['kei-haemmige-upload.zip', '.github/workflows/entpacken.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  entpacken:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entpacken und speichern
+        run: |
+          set -e
+          [ -f kei-haemmige-upload.zip ] || exit 0
+          unzip -q kei-haemmige-upload.zip -d /tmp/neu
+          test -f /tmp/neu/kei-haemmige/index.html
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -a /tmp/neu/kei-haemmige/. .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'App aktualisiert'
+          git push
+      - name: Seite neu bauen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

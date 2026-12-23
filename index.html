@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kei Hämmige am Päcklitisch</title>
+<meta name="description" content="Was dis isch, isch Glii Mis ;) Das Weihnachts-Geschenkespiel für den Familientisch.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A4F18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kei Hämmige">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="bilder/icon-192.png">
+<link rel="preload" href="fonts/grandstander-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<div id="app"><p class="laedt">Die Päckli werden aufgestellt …</p></div>
+<noscript><p class="laedt">Dieses Spiel braucht JavaScript. Schalte es in den Browser-Einstellungen ein.</p></noscript>
+<script>
+// Bricht das Netz beim ersten Laden ab: zweimal selbst neu versuchen, danach einen Hinweis zeigen.
+function ladefehler() {
+  var n = 9;
+  try { n = Number(sessionStorage.getItem('ladeversuch') || 0); sessionStorage.setItem('ladeversuch', n + 1); } catch (e) { /* ohne Speicher */ }
+  if (n < 2) { setTimeout(function () { location.reload(); }, 900); return; }
+  try { sessionStorage.removeItem('ladeversuch'); } catch (e) { /* ohne Speicher */ }
+  document.getElementById('app').innerHTML = '<div class="laedt"><p>Die App konnte nicht vollständig geladen werden. Prüfe die Internetverbindung und versuche es nochmals.</p><p><button class="knopf rot" onclick="location.reload()">Neu laden</button></p></div>';
+}
+</script>
+<script type="module" src="js/app.js" onerror="ladefehler()"></script>
+</body>
+</html>

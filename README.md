@@ -74,7 +74,7 @@ Ein bereits installiertes App-Symbol aktualisiert iOS nicht: App vom Home-Bildsc
 
 ## Vorlesen
 
-Bei jeder Aufgabe gibt es den Knopf **Vorlesen**, in den Einstellungen auch **Automatisch vorlesen**. Es liest eine KI-Stimme. Alle Sätze, über 700 Namen und die Zahlen sind als fertige Aufnahmen in `stimme/` enthalten, darum kostet das nichts und läuft offline. Kennt die Stimme einen Namen nicht oder wurde ein Text geändert, liest die Gerätestimme diesen Satz. Welche Namen fehlen, steht in den Einstellungen.
+Bei jeder Aufgabe gibt es den Knopf **Vorlesen**, in den Einstellungen auch **Automatisch vorlesen**. Es liest eine KI-Stimme. Alle Sätze, über 700 Namen und die Zahlen sind als fertige Aufnahmen in `stimme/` enthalten, darum kostet das nichts und läuft offline. Die sieben Namen der Runde sind voreingestellt (Liste `RUNDE` in `js/speicher.js`). Kennt die Stimme einen Namen nicht oder wurde ein Text geändert, liest die Gerätestimme diesen Satz. Welche Namen fehlen, steht in den Einstellungen.
 
 ## 5. Inhalte anpassen
 

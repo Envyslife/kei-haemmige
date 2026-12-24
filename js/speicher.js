@@ -1,10 +1,13 @@
 // Einstellungen und Spielstand, lokal auf dem Gerät gespeichert.
 const SCHLUESSEL = 'kei-haemmige-v1';
 
+// Unsere Runde, im Uhrzeigersinn. Unter «Wer spielt mit?» jederzeit änderbar.
+const RUNDE = ['Isi', 'Raquel', 'Linus', 'Robin', 'Nick', 'Annette Christina Marlene', 'Erich'];
+
 const standard = () => ({
   v: 2,
   einst: { karten: 59, tonweg: 'normal', stimme: 'ki', mindest: 2, laut: 80, animation: !matchMedia('(prefers-reduced-motion: reduce)').matches, basis: '', vorlesen: false },
-  namen: Array.from({ length: 7 }, (_, i) => `Spieler ${i + 1}`),
+  namen: [...RUNDE],
   geschenke: 28,
   // phase: 1 Päcklijagd, 2 Kei Hämmige, 3 Finale, 4 Päckli-Garantie, 5 Abschluss
   spiel: null,      // { phase, gesamt, mitte, stand[], amZug, karten, finale, geprueft, verlauf[] }
@@ -19,7 +22,9 @@ const kartenzahl = (x) => (Number.isInteger(x) && x >= 5 && x <= 200 ? x : 59);
 function pruefe(d) {
   const s = standard();
   if (!d || typeof d !== 'object') return s;
-  const namen = Array.isArray(d.namen) && d.namen.length >= 2 ? d.namen.map(String) : s.namen;
+  let namen = Array.isArray(d.namen) && d.namen.length >= 2 ? d.namen.map(String) : s.namen;
+  // Wer noch nie Namen eingegeben hat, bekommt die Runde. Eigene Namen bleiben.
+  if (namen.length === RUNDE.length && namen.every((n, i) => n === `Spieler ${i + 1}`)) namen = s.namen;
   let spiel = d.spiel;
   if (!spiel || !Array.isArray(spiel.stand) || spiel.stand.length !== namen.length) spiel = null;
   else {

@@ -1,5 +1,5 @@
 // Offline-Speicher. Nach Änderungen an HTML, CSS, JS oder Ton: VERSION erhöhen.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SPEICHER = `kei-haemmige-${VERSION}`;
 const DATEIEN = [
   './',

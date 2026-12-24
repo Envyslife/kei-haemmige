@@ -1,10 +1,10 @@
-# Testbericht, 23. Dezember 2026
+# Testbericht, 24. Dezember 2026
 
 ## Womit getestet wurde
 
-- **Chromium** (Playwright), unter einem Unterpfad wie bei GitHub Pages: 139 Prüfungen, im Schlusslauf alle bestanden.
-- **WebKit 2.52** (WebKitGTK unter Linux): 21 Prüfungen, alle bestanden. Safari auf iPhone und iPad nutzt dieselbe Engine-Familie. Geprüft sind alle zehn Minispiele, «Chloé entscheidet», alle 38 Audiodateien, 55. Karte, Finale, Garantie und alle 13 QR-Ziele bei laufendem Spiel.
-- Dazu 13 Prüfungen der Vorlesefunktion mit nachgebildeter Stimme, ein Offline-Lauf mit abgeschaltetem Server und Sichtkontrollen.
+- **Chromium** (Playwright), unter einem Unterpfad wie bei GitHub Pages: 143 Prüfungen, im Schlusslauf alle bestanden.
+- **WebKit 2.52** (WebKitGTK unter Linux): 21 Prüfungen, alle bestanden. Safari auf iPhone und iPad nutzt dieselbe Engine-Familie. Geprüft sind alle zehn Minispiele, «Chloé entscheidet», alle 38 Audiodateien, 59. Karte, Finale, Garantie und alle 13 QR-Ziele bei laufendem Spiel.
+- Dazu 14 Prüfungen der KI-Stimme (alle Texte haben eine Aufnahme, geheime Begriffe bleiben geheim), ein Offline-Lauf mit abgeschaltetem Server und Sichtkontrollen.
 
 ## Die gewünschten Spielsituationen
 
@@ -18,7 +18,7 @@
 | QR-Link während des Spiels | Spielstand vorhanden, Rückkehr zum Spiel |
 | App geschlossen und neu geöffnet | Neuladen in Phase 1 und im Finale, Stand bleibt |
 | Internet fällt aus | Startseite, Minispiele, Geräusche und Finale laufen offline |
-| 55. Karte abgeschlossen | keine 56. möglich, Finale ohne Rückfrage |
+| 59. Spielkarte abgeschlossen | keine 60. möglich, Finale ohne Rückfrage |
 | Fünf Finalkarten gespielt | danach nur noch die Päckli-Garantie |
 | Päckli-Garantie | Mindestzahl 1 und 2, zu wenig Geschenke (10 und 4 für 7 Personen), Korrektur, Zurücknehmen |
 
@@ -42,7 +42,7 @@
 - **Kein echtes iPhone oder iPad.** Der WebKit-Test ist nahe dran, ersetzt aber kein Gerät. Ton, Vorlesestimme, Kamera, Installation, Wachhalten und Teilen von Dateien sind für iOS gebaut, aber dort nicht ausprobiert.
 - **Die Geräusche hat niemand angehört.** Ausgewählt wurden sie mit einem Programm zur Geräuscherkennung. 34 sind Aufnahmen von Tieren und Alltag, 4 sind Weihnachtsklänge, eingespielt mit aufgenommenen Instrumenten.
 - GitHub Pages selbst und gedruckte QR-Codes.
-- Ein ganzer Spielabend mit sieben Personen. Die Dauer von 1,5 bis 2,5 Stunden ist eine Schätzung.
+- Ein ganzer Spielabend mit sieben Personen. Die Dauer von 2 bis 3 Stunden ist eine Schätzung.
 
 ## Einschränkungen
 

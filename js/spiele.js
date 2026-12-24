@@ -1,7 +1,7 @@
 // Die zehn Minispiele. Jedes erhält einen Bereich (s) und eine Bühne (b).
 import { daten, sichern, zufall, zufallZwischen, waehle, mische, zieheNeu } from './speicher.js';
 import { effekt, entsperren, ladeKlang, spieleKlang, alleToeneStoppen } from './audio.js';
-import { h, knopf, absatz, figur, gehe, meldung, personWahl, amZug, konfetti, bild } from './kern.js';
+import { mitLies, h, knopf, absatz, figur, gehe, meldung, personWahl, amZug, konfetti, bild } from './kern.js';
 import { verfolgt, extrem, links, rechts, geschuetzte } from './paeckli.js';
 import { uebergabe, kreisBuchung } from './tafel.js';
 import { SPIELE, DUELLE, RAD, TUEREN, TUER_ART, PANTOMIME, GERAEUSCHE } from './inhalte.js';
@@ -47,8 +47,8 @@ const N = (seite) => daten.namen[duell[seite]];
 function duellSieg(bereich, sieger, nochmals, ...details) {
   const verlierer = sieger === 'a' ? 'b' : 'a';
   effekt('gut'); konfetti(bereich);
-  return [ergebnis('gut', `${N(sieger)} gewinnt!`, ...details,
-    absatz(`${N(sieger)} darf ein Päckli von ${N(verlierer)} nehmen. Hat ${N(verlierer)} keines, bleibt es beim Ruhm.`)),
+  return [mitLies(`${N(sieger)} gewinnt! Das Päckli kommt von ${N(verlierer)}.`, ergebnis('gut', `${N(sieger)} gewinnt!`, ...details,
+    absatz(`${N(sieger)} darf ein Päckli von ${N(verlierer)} nehmen. Hat ${N(verlierer)} keines, bleibt es beim Ruhm.`))),
     uebergabe({ von: duell[verlierer], an: duell[sieger] }), weiter(nochmals, 'Neues Duell')].filter(Boolean);
 }
 
@@ -204,7 +204,7 @@ function pantomime(s, b) {
   const fertig = (wort, ja) => {
     const r = s.runde(); effekt(ja ? 'gut' : 'neutral'); if (ja) konfetti(r);
     vorhang(b, figur(bild.symbole.pantomime, 'gross'), ja
-      ? ergebnis('gut', 'Erraten!', absatz(`Es war: ${wort}`, 'fett'), absatz(`${daten.namen[person]} und die Person, die es erraten hat, dürfen je ein Päckli von einer anderen Person klauen.`))
+      ? mitLies(`Erraten! Es war: ${wort}. ${daten.namen[person]} und die Person, die es erraten hat, dürfen je ein Päckli klauen.`, ergebnis('gut', 'Erraten!', absatz(`Es war: ${wort}`, 'fett'), absatz(`${daten.namen[person]} und die Person, die es erraten hat, dürfen je ein Päckli von einer anderen Person klauen.`)))
       : ergebnis('neutral', 'Nicht erraten', absatz(`Es wäre gewesen: ${wort}`, 'fett'), absatz('Es passiert nichts. Alle Päckli bleiben, wo sie sind.')),
     ja && uebergabe({ an: person, titel: `Päckli für ${daten.namen[person]}` }), ja && uebergabe({ titel: 'Päckli für die Person, die es erraten hat', vorschlagAn: links(person) }), weiter(start));
   };
@@ -300,7 +300,7 @@ function reaktion(s, b) {
     const r = s.runde();
     if (wer === 'a') {
       if (zeiten.a !== Infinity) effekt('gut');
-      vorhang(b, figur(bild.symbole.reaktion, 'gross'), ergebnis('neutral', ms(zeiten.a), absatz(`Das war der Versuch von ${N('a')}. Gib das Gerät an ${N('b')} weiter.`)), h('div', { className: 'stapel' }, knopf(`Weiter zu ${N('b')}`, () => bereit('b', 0), 'rot')));
+      vorhang(b, figur(bild.symbole.reaktion, 'gross'), mitLies(`${ms(zeiten.a)}. Gib das Gerät weiter an ${N('b')}.`, ergebnis('neutral', ms(zeiten.a), absatz(`Das war der Versuch von ${N('a')}. Gib das Gerät an ${N('b')} weiter.`))), h('div', { className: 'stapel' }, knopf(`Weiter zu ${N('b')}`, () => bereit('b', 0), 'rot')));
       return;
     }
     const tafel = h('div', { className: 'tafel' }, ['a', 'b'].map((x) => h('div', {}, h('span', {}, N(x)), h('strong', {}, ms(zeiten[x])))));
@@ -416,7 +416,7 @@ function zahl(s, b) {
       const da = Math.abs(g - a), dc = Math.abs(g - c);
       if (da === dc) {
         effekt('neutral');
-        b.append(ergebnis('neutral', 'Gleich weit weg!', absatz(`Beide liegen ${da} daneben. Es gibt eine neue Zahl.`)), h('div', { className: 'stapel' }, knopf('Nochmals tippen', tippen, 'rot')));
+        b.append(mitLies('Gleich weit weg! Es gibt eine neue Zahl.', ergebnis('neutral', 'Gleich weit weg!', absatz(`Beide liegen ${da} daneben. Es gibt eine neue Zahl.`))), h('div', { className: 'stapel' }, knopf('Nochmals tippen', tippen, 'rot')));
       } else b.append(...duellSieg(r, da < dc ? 'a' : 'b', start, absatz(Math.min(da, dc) === 0 ? 'Volltreffer!' : `Nur ${Math.min(da, dc)} daneben, gegen ${Math.max(da, dc)}.`)));
     };
     roll();
@@ -504,7 +504,7 @@ function wuerfel(s, b) {
   start();
 }
 
-// ==== Chloé entscheidet (Finalkarte 57) ====
+// ==== Chloé entscheidet (Finalkarte 62) ====
 // Alle Eingetragenen sind dabei und haben dieselbe Chance. Das Ergebnis steht vor der Animation fest.
 function chloe(s, b) {
   const start = () => {

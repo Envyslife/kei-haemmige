@@ -3,7 +3,7 @@ const SCHLUESSEL = 'kei-haemmige-v1';
 
 const standard = () => ({
   v: 2,
-  einst: { mindest: 2, laut: 80, animation: !matchMedia('(prefers-reduced-motion: reduce)').matches, basis: '', vorlesen: false },
+  einst: { karten: 59, tonweg: 'normal', stimme: 'ki', mindest: 2, laut: 80, animation: !matchMedia('(prefers-reduced-motion: reduce)').matches, basis: '', vorlesen: false },
   namen: Array.from({ length: 7 }, (_, i) => `Spieler ${i + 1}`),
   geschenke: 28,
   // phase: 1 Päcklijagd, 2 Kei Hämmige, 3 Finale, 4 Päckli-Garantie, 5 Abschluss
@@ -15,6 +15,7 @@ const standard = () => ({
 export let daten = standard();
 let speicherGeht = true;
 
+const kartenzahl = (x) => (Number.isInteger(x) && x >= 5 && x <= 200 ? x : 59);
 function pruefe(d) {
   const s = standard();
   if (!d || typeof d !== 'object') return s;
@@ -29,14 +30,14 @@ function pruefe(d) {
       spiel = {
         phase: [1, 2, 3, 4, 5].includes(spiel.phase) ? spiel.phase : 2, stand, mitte,
         gesamt: stand.reduce((a, x) => a + x, 0) + mitte, amZug: z(spiel.amZug) % namen.length,
-        karten: Math.min(55, z(spiel.karten)), finale: Math.min(5, z(spiel.finale)), geprueft: Boolean(spiel.geprueft),
+        karten: Math.min(kartenzahl(d.einst?.karten), z(spiel.karten)), finale: Math.min(5, z(spiel.finale)), geprueft: Boolean(spiel.geprueft),
         verlauf: Array.isArray(spiel.verlauf) ? spiel.verlauf.filter((x) => Array.isArray(x?.stand) && x.stand.length === stand.length) : [],
       };
     }
   }
   return {
     v: 2,
-    einst: { ...s.einst, ...d.einst, mindest: d.einst?.mindest === 1 ? 1 : 2 },
+    einst: { ...s.einst, ...d.einst, mindest: d.einst?.mindest === 1 ? 1 : 2, karten: kartenzahl(d.einst?.karten) },
     namen,
     geschenke: Number.isInteger(d.geschenke) && d.geschenke > 0 ? d.geschenke : s.geschenke,
     spiel,

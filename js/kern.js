@@ -75,6 +75,7 @@ export function knopf(text, klick, art = '', symbol = null) {
   return h('button', { type: 'button', className: `knopf ${art}`, klick: (e) => { effekt('tipp'); klick(e); } },
     symbol && h('span', { className: 'knopf-bild', svg: symbol }), h('span', {}, text));
 }
+export const mitLies = (text, e) => { e.dataset.lies = text; return e; }; // eigener Wortlaut fürs Vorlesen
 export const absatz = (t, k = '') => h('p', { className: k }, t);
 export const figur = (s, k = '') => h('div', { className: `figur ${k}`, svg: s });
 

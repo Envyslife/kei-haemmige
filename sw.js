@@ -1,5 +1,5 @@
 // Offline-Speicher. Nach Änderungen an HTML, CSS, JS oder Ton: VERSION erhöhen.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SPEICHER = `kei-haemmige-${VERSION}`;
 const DATEIEN = [
   './',
@@ -68,11 +68,15 @@ const DATEIEN = [
   'lib/jsQR.js',
   'lib/qrcode.js',
   'manifest.webmanifest',
+  'stimme/stimme.json',
+  'stimme/stimme.mp3',
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SPEICHER)
-    .then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' }))))
+    .then((c) => c.addAll(DATEIEN.filter((d) => !d.startsWith('stimme/')).map((d) => new Request(d, { cache: 'reload' })))
+      // Die grosse Stimmdatei darf fehlen, sie wird sonst beim ersten Vorlesen nachgeladen
+      .then(() => c.addAll(DATEIEN.filter((d) => d.startsWith('stimme/'))).catch(() => {})))
     .then(() => self.skipWaiting()));
 });
 
@@ -96,6 +100,8 @@ self.addEventListener('fetch', (e) => {
       }
       return treffer;
     }
-    return fetch(request);
+    const antwort = await fetch(request);
+    if (antwort.status === 200 && url.pathname.includes('/stimme/')) { const kopie = antwort.clone(); e.waitUntil(speicher.put(url.href, kopie)); }
+    return antwort;
   })());
 });

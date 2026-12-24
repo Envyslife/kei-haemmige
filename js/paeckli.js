@@ -2,7 +2,7 @@
 // Grundsatz: Übertragungen verschieben nur. Die Gesamtzahl ändert sich ausschliesslich durch eine bestätigte Korrektur.
 import { daten, sichern } from './speicher.js';
 
-export const KARTEN = 55;
+export const karten = () => daten.einst.karten; // in den Einstellungen änderbar
 export const FINALKARTEN = 5;
 
 const sp = () => daten.spiel;

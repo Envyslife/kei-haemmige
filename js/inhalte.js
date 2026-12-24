@@ -11,14 +11,15 @@ export const SPIELE = {
   zahl:      { name: 'Zahlen-Duell', kurz: 'Näher dran gewinnt' },
   schere:    { name: 'Schere, Stein, Papier', kurz: 'Auf zwei Siege' },
   wuerfel:   { name: 'Würfelduell', kurz: 'Die höhere Zahl gewinnt' },
-  chloe:      { name: 'Chloé entscheidet', kurz: 'Finalkarte 57' },
+  chloe:      { name: 'Chloé entscheidet', kurz: 'Finalkarte 62' },
 };
 export const DUELLE = ['reaktion', 'zahl', 'schere', 'wuerfel'];
 
 // Reihenfolge der QR-Codes
 // Kennung und Adresse sind fest: Sie stehen auf gedruckten Karten. Neues kommt immer ans Ende.
 const { chloe, ...ZEHN } = SPIELE;
-const AUF_KARTEN = { pantomime: '41 bis 45', geraeusch: '46 bis 50', chloe: '57' };
+// Druckversion mit 65 Karten: 1 Startkarte, 2 bis 60 Spielkarten, 61 bis 65 Finale
+const AUF_KARTEN = { start: '1', bombe: '36 und 57 bis 60', pantomime: '42 bis 46', geraeusch: '47 bis 51', chloe: '62' };
 export const QR_LISTE = [['start', 'Startkarte'], ...Object.entries(ZEHN).map(([k, v]) => [k, v.name]), ['finale', 'Finale'], ['chloe', chloe.name]]
   .map(([id, name], i) => ({ id, name, karten: AUF_KARTEN[id] || '', kennung: `KH-${String(i).padStart(2, '0')}-${id.toUpperCase()}` }));
 

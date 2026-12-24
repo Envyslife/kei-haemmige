@@ -45,8 +45,8 @@ function vorleseKnopf(k) {
     if (b.classList.contains('an')) { vorleseStopp(); return; }
     if (daten.einst.laut === 0) { meldung('Die Lautstärke steht auf null. Du kannst sie oben rechts einschalten.', 'fehler'); return; }
     const aus = () => { b.classList.remove('an'); text.textContent = 'Vorlesen'; };
+    b.classList.add('an'); text.textContent = 'Stopp';
     vorlesen(kartenText(k), { fertig: aus, fehler: (t) => { aus(); meldung(t, 'fehler'); } });
-    if (speechSynthesis.speaking || speechSynthesis.pending) { b.classList.add('an'); text.textContent = 'Stopp'; }
   } }, h('span', { className: 'vorlesen-bild', svg: bild.tonAn }), text);
   return b;
 }

@@ -1,22 +1,53 @@
 // Sämtlicher Ton läuft über einen einzigen AudioContext.
 // iOS erlaubt Ton erst nach einer Berührung: entsperren() hängt deshalb an jeder Berührung.
+//
+// Bekannte Fehler in iOS, die hier umgangen werden:
+//  - Nach dem Hintergrund meldet der AudioContext «running», bleibt aber stumm. Darum wird er
+//    beim Zurückkehren weggeworfen und bei der nächsten Berührung neu gebaut.
+//  - Der Stummschalter schaltet Web-Ton aus. Dagegen: audioSession «playback» oder, auf älteren
+//    Geräten, ein lautlos mitlaufendes Audio-Element.
+//  - Hilft beides nicht, leitet der Ersatzweg den Ton über ein Audio-Element (Einstellungen).
 import { daten } from './speicher.js';
 import { vorleseStopp } from './vorlesen.js';
 
-let ctx = null, summe = null;
+let ctx = null, summe = null, erneuern = false, rauschPuffer = null;
+let ersatzTon = null, stummTon = null;
 const puffer = new Map();      // Name -> AudioBuffer
 const aktiv = new Set();       // laufende Quellen
+export const istIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function stilleDatei() { // 0.5 s Stille als WAV
+  const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
+}
+function tonElement() { const a = document.createElement('audio'); a.setAttribute('playsinline', ''); a.setAttribute('x-webkit-airplay', 'deny'); a.preload = 'auto'; return a; }
 
 function erstelle() {
-  if (ctx) return ctx;
+  if (ctx && !erneuern) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  // Ab iOS 17: Ton auch bei aktiviertem Stummschalter abspielen.
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* älteres iOS */ }
+  erneuern = false;
+  const alt = ctx;
+  aktiv.clear();
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'auto'; navigator.audioSession.type = 'playback'; } } catch { /* älteres iOS */ }
   ctx = new AC();
+  if (alt) { try { alt.close().catch(() => {}); } catch { /* schon zu */ } }
+  rauschPuffer = null;
   summe = ctx.createGain();
   const begrenzer = ctx.createDynamicsCompressor();
-  summe.connect(begrenzer).connect(ctx.destination);
+  summe.connect(begrenzer);
+  if (daten.einst.tonweg === 'ersatz' && ctx.createMediaStreamDestination) {
+    const ziel = ctx.createMediaStreamDestination();
+    begrenzer.connect(ziel);
+    ersatzTon ??= tonElement();
+    ersatzTon.srcObject = ziel.stream;
+  } else {
+    if (ersatzTon) { ersatzTon.pause(); ersatzTon.srcObject = null; }
+    begrenzer.connect(ctx.destination);
+  }
   lautstaerke();
   return ctx;
 }
@@ -28,7 +59,12 @@ export function lautstaerke() {
 export function entsperren() {
   const c = erstelle();
   if (!c) return Promise.resolve(false);
-  if (c.state === 'running') return Promise.resolve(true);
+  if (ersatzTon?.srcObject && ersatzTon.paused) ersatzTon.play().catch(() => {});
+  if (istIOS && !navigator.audioSession) {
+    if (!stummTon) { stummTon = tonElement(); stummTon.loop = true; stummTon.src = stilleDatei(); }
+    if (stummTon.paused) stummTon.play().catch(() => {});
+  }
+  if (c.state === 'running') { pruefeUhr(c); return Promise.resolve(true); }
   // iOS meldet nach Anrufen oder Sperrbildschirm «interrupted» statt «suspended».
   const stumm = c.createBufferSource();
   stumm.buffer = c.createBuffer(1, 1, 22050);
@@ -37,14 +73,26 @@ export function entsperren() {
   return Promise.race([
     c.resume().then(() => c.state === 'running', () => false),
     new Promise((ok) => setTimeout(() => ok(c.state === 'running'), 1500)),
-  ]);
+  ]).then((ok) => { if (ok) pruefeUhr(c); else if (c === ctx) erneuern = true; return ok; });
+}
+// Läuft die Uhr des AudioContext nicht, hängt er: bei der nächsten Berührung neu bauen
+let uhrPrueft = false;
+function pruefeUhr(c) {
+  if (uhrPrueft) return;
+  uhrPrueft = true; const t = c.currentTime;
+  setTimeout(() => { uhrPrueft = false; if (c === ctx && c.state === 'running' && document.visibilityState === 'visible' && c.currentTime === t) erneuern = true; }, 400);
 }
 
 export function audioStart() {
   for (const art of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(art, () => { if (!ctx || ctx.state !== 'running') entsperren(); }, { capture: true, passive: true });
+    document.addEventListener(art, () => { if (!ctx || erneuern || ctx.state !== 'running' || ersatzTon?.srcObject && ersatzTon.paused) entsperren(); }, { capture: true, passive: true });
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { stummTon?.pause(); if (istIOS && ctx) erneuern = true; }
+  });
+  addEventListener('pageshow', (e) => { if (e.persisted && ctx) erneuern = true; });
 }
+export function tonwegSetzen(weg) { daten.einst.tonweg = weg; if (ctx) erneuern = true; return entsperren(); }
 
 export const audioStatus = () => (ctx ? ctx.state : 'aus');
 
@@ -73,6 +121,22 @@ export async function ladeKlang(name) {
   return b;
 }
 
+// Spielt mehrere Aufnahmen lückenlos geplant nacheinander: [{ puffer, pause }]
+export async function spieleFolge(teile, beiEnde) {
+  if (!(await entsperren())) return null;
+  let t = ctx.currentTime + 0.05; const q = [];
+  for (const { puffer: b, pause } of teile) {
+    const x = merke(ctx.createBufferSource()); x.buffer = b; x.connect(summe); x.start(t); t += b.duration + pause; q.push(x);
+  }
+  q.at(-1).addEventListener('ended', beiEnde);
+  return () => { for (const x of q) { try { x.stop(); } catch { /* zu Ende */ } } };
+}
+export function entschluessle(roh) {
+  const c = erstelle();
+  if (!c) return Promise.reject(new Error('Kein Ton'));
+  return new Promise((ok, nein) => { const p = c.decodeAudioData(roh, ok, nein); if (p?.catch) p.catch(nein); });
+}
+
 export function spieleKlang(b, beiEnde) {
   const q = merke(ctx.createBufferSource());
   q.buffer = b;
@@ -95,7 +159,6 @@ function ton(f, t0, dauer, { art = 'triangle', laut = 0.3, bis = null } = {}) {
   o.connect(g).connect(summe);
   o.start(t); o.stop(t + dauer + 0.03);
 }
-let rauschPuffer = null;
 function rauschen(t0, dauer, { von = 800, bis = 800, q = 0.8, laut = 0.3, art = 'bandpass' } = {}) {
   if (!rauschPuffer) {
     rauschPuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -147,6 +210,9 @@ const effekte = {
 function setzeFanfare(v) { [[392, 0], [523, 0.13], [659, 0.26], [784, 0.39], [1047, 0.6]].forEach(([f, t]) => { ton(f, v + t, 0.5, { art: 'sawtooth', laut: 0.13 }); ton(f / 2, v + t, 0.5, { laut: 0.2 }); }); }
 
 export function effekt(name) {
-  if (!ctx || ctx.state !== 'running' || daten.einst.laut === 0) return;
-  effekte[name]();
+  if (daten.einst.laut === 0) return;
+  if (ctx && !erneuern && ctx.state === 'running') { effekte[name](); return; }
+  if (!ctx) return; // noch keine Berührung
+  const t = performance.now();
+  entsperren().then((ok) => { if (ok && performance.now() - t < 700) effekte[name](); });
 }

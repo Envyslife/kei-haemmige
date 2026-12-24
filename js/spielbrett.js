@@ -2,14 +2,15 @@
 import { daten, sichern, neuesSpiel } from './speicher.js';
 import { effekt } from './audio.js';
 import { h, knopf, absatz, figur, gehe, frage, meldung, konfetti, bild } from './kern.js';
-import { KARTEN, FINALKARTEN, wurf, links, rueckgaengig, uebertrage, garantie } from './paeckli.js';
+import { karten, FINALKARTEN, wurf, links, rueckgaengig, uebertrage, garantie } from './paeckli.js';
+import { mitLies } from './kern.js';
 import { standTafel, korrekturListe, korrekturUebernehmen, plakette } from './tafel.js';
 
 const anim = () => daten.einst.animation;
 const nochmal = () => gehe('start', { ersetzen: true });
 
 export function phasenText(sp) {
-  return { 1: `Päcklijagd, noch ${sp.mitte} in der Mitte`, 2: `Aufgabe ${Math.min(KARTEN, sp.karten + 1)} von ${KARTEN}`, 3: `Finale ${Math.min(FINALKARTEN, sp.finale + 1)} von ${FINALKARTEN}`, 4: 'Päckli-Garantie', 5: 'Zeit zum Auspacken' }[sp.phase];
+  return { 1: `Päcklijagd, noch ${sp.mitte} in der Mitte`, 2: `Aufgabe ${Math.min(karten(), sp.karten + 1)} von ${karten()}`, 3: `Finale ${Math.min(FINALKARTEN, sp.finale + 1)} von ${FINALKARTEN}`, 4: 'Päckli-Garantie', 5: 'Zeit zum Auspacken' }[sp.phase];
 }
 
 function fortschritt(text, wert, max) {
@@ -66,7 +67,7 @@ function jagd(s, b, titel) {
       dran.replaceChildren(dranKarte('Würfle mit dem echten Würfel.'));
       if (!knoepfe.children.length) knoepfe.replaceChildren(knopf('Sechs! Päckli nehmen', einmal(() => wirf(true), 450), 'rot riesig'), knopf('Keine Sechs, weiter', einmal(() => wirf(false), 300), 'gruen riesig'));
     } else {
-      dran.replaceChildren(h('div', { className: 'ergebnis gut', role: 'status' }, h('h2', {}, 'Alle Päckli sind verteilt!'), absatz('Jetzt ist Schluss mit nett. Mischt die 55 Aufgabenkarten und legt die fünf Finalkarten beiseite.')));
+      dran.replaceChildren(h('div', { className: 'ergebnis gut', role: 'status' }, h('h2', {}, 'Alle Päckli sind verteilt!'), absatz('Jetzt ist Schluss mit nett. Mischt die normalen Spielkarten. Die Finalkarten bleiben in ihrer Reihenfolge.')));
       knoepfe.replaceChildren(knopf('Phase 2 starten', wechsel, 'rot riesig'));
     }
   };
@@ -95,16 +96,16 @@ function jagd(s, b, titel) {
 // ==== Phase 2 ====
 function tisch(s, b, titel) {
   titel('Kei Hämmige');
-  const sp = daten.spiel, voll = sp.karten >= KARTEN;
+  const sp = daten.spiel, voll = sp.karten >= karten();
   const zurueck = knopf('Letzten Zug zurücknehmen', einmal(() => { if (sp.karten < 1) return; sp.karten--; sp.amZug = (sp.amZug - 1 + daten.namen.length) % daten.namen.length; sichern(); effekt('zurueck'); nochmal(); }), 'leise klein');
   zurueck.disabled = sp.karten < 1;
   const weiter = einmal(() => {
-    if (sp.karten >= KARTEN) return;
-    sp.karten++; sp.amZug = links(sp.amZug); sichern(); effekt(sp.karten === KARTEN ? 'phase' : 'karte'); nochmal();
+    if (sp.karten >= karten()) return;
+    sp.karten++; sp.amZug = links(sp.amZug); sichern(); effekt(sp.karten === karten() ? 'phase' : 'karte'); nochmal();
   });
-  b.append(fortschritt(voll ? `Alle ${KARTEN} Aufgaben gespielt` : `Aufgabe ${sp.karten + 1} von ${KARTEN}`, sp.karten, KARTEN), h('div', { className: 'brett' },
+  b.append(fortschritt(voll ? `Alle ${karten()} Aufgaben gespielt` : `Aufgabe ${sp.karten + 1} von ${karten()}`, sp.karten, karten()), h('div', { className: 'brett' },
     h('div', { className: 'spalte' }, voll
-      ? [h('div', { className: 'ergebnis gut', role: 'status' }, h('h2', {}, `Alle ${KARTEN} Karten gespielt!`), absatz('Haltet eure Päckli fest. Jetzt kommen die fünf Finalkarten.')), knopf('Das grosse Finale starten', () => finaleStarten(s), 'rot riesig')]
+      ? [h('div', { className: 'ergebnis gut', role: 'status' }, h('h2', {}, `Alle ${karten()} Karten gespielt!`), absatz('Haltet eure Päckli fest. Jetzt kommen die fünf Finalkarten.')), knopf('Das grosse Finale starten', () => finaleStarten(s), 'rot riesig')]
       : [dranKarte('Zieh eine Karte, lies sie laut vor und führ sie aus.'), knopf('Aufgabe erledigt', weiter, 'gruen riesig'), absatz('Nicht ausführbar? Dann überspringen und trotzdem hier abschliessen.', 'klein mitte'), hilfen()], zurueck),
     h('div', { className: 'spalte' }, standTafel(), !voll && knopf('Finale vorzeitig starten', () => finaleStarten(s), 'leise klein'), knopf('Namen ändern', () => gehe('namen'), 'leise klein'))));
 }
@@ -112,11 +113,11 @@ function tisch(s, b, titel) {
 async function finaleStarten(s) {
   const sp = daten.spiel;
   if (!sp || sp.phase !== 2) return;
-  const offen = KARTEN - sp.karten;
+  const offen = karten() - sp.karten;
   if (offen > 0 && !(await frage({ titel: 'Finale jetzt schon starten?', text: `Es ${offen === 1 ? 'ist noch 1 Aufgabenkarte' : `sind noch ${offen} Aufgabenkarten`} offen. Diese werden dann nicht mehr gespielt.`, ja: 'Finale starten', nein: 'Weiterspielen', gefahr: true }))) return;
   if (s.tot) return;
   sp.phase = 3; sp.finale = 0; sichern();
-  uebergang(s, 'Das grosse Finale', 'Nur noch fünf Karten. Legt den Stapel mit den Finalkarten in die Mitte.', () => gehe('start'), { ton: 'finale', art: 'nacht', knopfText: 'Finale eröffnen' });
+  uebergang(s, 'Das grosse Finale', 'Nur noch fünf Karten. Legt die Finalkarten in die Mitte, nicht mischen: Sie kommen der Reihe nach.', () => gehe('start'), { ton: 'finale', art: 'nacht', knopfText: 'Finale eröffnen' });
 }
 
 // ==== Phase 3 ====
@@ -126,13 +127,14 @@ function finale(s, b, titel) {
   const zurueck = knopf('Letzte Finalkarte zurücknehmen', einmal(() => { if (sp.finale < 1) return; sp.finale--; sp.amZug = (sp.amZug - 1 + daten.namen.length) % daten.namen.length; sichern(); effekt('zurueck'); nochmal(); }), 'leise klein');
   zurueck.disabled = sp.finale < 1;
   const weiter = einmal(() => { if (sp.finale >= FINALKARTEN) return; sp.finale++; sp.amZug = links(sp.amZug); sichern(); effekt('finale'); nochmal(); });
+  const nummer = karten() + 2 + sp.finale; // Startkarte 1, dann Spielkarten, dann Finale in fester Reihenfolge
   const karte = h('div', { className: 'finalkarte dran-finale' }, h('div', { className: 'schritte', 'aria-hidden': 'true' }, Array.from({ length: FINALKARTEN }, (_, i) => h('span', { className: i < sp.finale + 1 ? 'voll' : '', svg: bild.stern }))),
-    absatz(`Finale ${sp.finale + 1} von ${FINALKARTEN}`), h('h2', {}, daten.namen[sp.amZug]), absatz('Zieh die nächste Finalkarte, lies sie laut vor und führ sie aus.'), h('p', { className: 'klein' }, `Danach: ${sp.finale + 1 < FINALKARTEN ? daten.namen[links(sp.amZug)] : 'Päckli-Garantie'}`));
-  karte.dataset.lies = `Finale ${sp.finale + 1} von ${FINALKARTEN}. ${daten.namen[sp.amZug]} ist am Zug. Zieh die nächste Finalkarte und lies sie laut vor.`;
+    absatz(`Finale ${sp.finale + 1} von ${FINALKARTEN}`), h('h2', {}, daten.namen[sp.amZug]), absatz(`Nimm Karte ${nummer}, lies sie laut vor und führ sie aus.`), h('p', { className: 'klein' }, `Danach: ${sp.finale + 1 < FINALKARTEN ? daten.namen[links(sp.amZug)] : 'Päckli-Garantie'}`));
+  karte.dataset.lies = `Finale ${sp.finale + 1} von ${FINALKARTEN}. ${daten.namen[sp.amZug]} ist am Zug. Nimm Karte ${nummer}, lies sie laut vor und führ sie aus.`;
   b.append(fortschritt(fertig ? 'Alle 5 Finalkarten gespielt' : `Finale ${sp.finale + 1} von ${FINALKARTEN}`, sp.finale, FINALKARTEN), h('div', { className: 'brett' },
     h('div', { className: 'spalte' }, fertig
       ? [h('div', { className: 'ergebnis gut', role: 'status' }, h('h2', {}, 'Das Finale ist gespielt!'), absatz('Noch nicht auspacken! Zuerst sorgt die Päckli-Garantie dafür, dass niemand leer ausgeht.')), knopf('Zur Päckli-Garantie', einmal(() => { sp.phase = 4; sp.geprueft = false; sichern(); effekt('phase'); nochmal(); }), 'rot riesig')]
-      : [karte, knopf(`Finalkarte ${sp.finale + 1} erledigt`, weiter, 'gold riesig'), hilfen(), knopf('Chloé entscheidet (Karte 57)', () => gehe('chloe'), 'leise', bild.symbole.chloe)], zurueck),
+      : [karte, knopf(`Finalkarte ${sp.finale + 1} erledigt`, weiter, 'gold riesig'), hilfen(), knopf('Chloé entscheidet (Karte 62)', () => gehe('chloe'), 'leise', bild.symbole.chloe)], zurueck),
     h('div', { className: 'spalte' }, standTafel())));
 }
 
@@ -152,8 +154,8 @@ function garantieAnsicht(s, b, titel) {
   }
   const g = garantie(), teile = [];
   if (!g.reicht) {
-    teile.push(h('div', { className: 'ergebnis schlecht' }, h('h2', {}, 'Es reicht nicht für alle'),
-      absatz(g.fuerAlle ? `Für ${wort(g.wunsch)} pro Person bräuchte es ${sp.stand.length * g.wunsch}, ihr habt ${g.summe}. Darum gilt: Alle erhalten mindestens ${wort(g.ziel)}.` : `Ihr habt ${g.summe} Päckli für ${sp.stand.length} Personen. Darum gilt: Möglichst viele erhalten eines, ein paar gehen leider leer aus.`)));
+    teile.push(mitLies(`Es reicht nicht für alle. Darum gilt: ${g.fuerAlle ? 'Alle erhalten mindestens ein Päckli.' : 'Möglichst viele erhalten eines, ein paar gehen leider leer aus.'}`, h('div', { className: 'ergebnis schlecht' }, h('h2', {}, 'Es reicht nicht für alle'),
+      absatz(g.fuerAlle ? `Für ${wort(g.wunsch)} pro Person bräuchte es ${sp.stand.length * g.wunsch}, ihr habt ${g.summe}. Darum gilt: Alle erhalten mindestens ${wort(g.ziel)}.` : `Ihr habt ${g.summe} Päckli für ${sp.stand.length} Personen. Darum gilt: Möglichst viele erhalten eines, ein paar gehen leider leer aus.`))));
   }
   if (g.empfaenger !== null) {
     const e = g.empfaenger, wahlNoetig = g.geber.length > 1;
@@ -163,7 +165,7 @@ function garantieAnsicht(s, b, titel) {
     const male = () => { ok.disabled = geber === null; satz.textContent = geber === null ? `Gleichstand mit je ${sp.stand[g.geber[0]]} Päckli. ${daten.namen[e]} wählt, bei wem.` : `${daten.namen[e]} sucht sich bei ${daten.namen[geber]} ein Päckli aus.`; auswahl.querySelectorAll('button').forEach((x, i) => x.classList.toggle('gewaehlt', g.geber[i] === geber)); };
     const auswahl = h('div', { className: 'spieler' }, wahlNoetig ? g.geber.map((i) => h('button', { type: 'button', className: 'spielerknopf', klick: () => { geber = i; effekt('tipp'); male(); } }, h('span', { className: 'n' }, daten.namen[i]), h('span', { className: 'z' }, h('span', { svg: bild.paeckli(i) }), String(sp.stand[i])))) : []);
     const karte = h('div', { className: 'finalkarte' }, h('h2', {}, daten.namen[e]), absatz(`hat ${sp.stand[e] === 0 ? 'kein Päckli' : wort(sp.stand[e])}, garantiert ${g.ziel === 1 ? 'ist' : 'sind'} ${wort(g.ziel)}.`), satz);
-    karte.dataset.lies = `${daten.namen[e]} hat ${sp.stand[e] === 0 ? 'kein Päckli' : wort(sp.stand[e])}. ${wahlNoetig ? 'Am meisten haben mehrere gleich viele. Wähle, bei wem du dir eines aussuchst.' : `Du darfst dir bei ${daten.namen[geber]} ein Päckli aussuchen.`}`;
+    karte.dataset.lies = `${daten.namen[e]} hat ${sp.stand[e] === 0 ? 'kein Päckli' : wort(sp.stand[e])}. ${wahlNoetig ? 'Am meisten haben mehrere gleich viele. Wähle, bei wem du dir eines aussuchst.' : `Such dir eines aus bei ${daten.namen[geber]}.`}`;
     male();
     teile.push(karte, wahlNoetig ? auswahl : null, h('div', { className: 'stapel' }, ok));
   } else {
@@ -197,11 +199,11 @@ export function finaleLink(s, b, titel) {
   const bildchen = figur(bild.symbole.finale, 'gross');
   if (!sp) {
     b.append(bildchen, h('div', { className: 'anleitung' }, absatz('Hier läuft kein Spiel. Du kannst das Finale trotzdem starten: Vor der Päckli-Garantie tragt ihr ein, wer wie viele Päckli hat.')),
-      h('div', { className: 'stapel' }, knopf('Finale hier starten', () => { neuesSpiel(); Object.assign(daten.spiel, { phase: 3, mitte: 0, gesamt: 0, karten: KARTEN }); sichern(); effekt('finale'); gehe('start', { ersetzen: true }); }, 'rot riesig'), knopf('Namen prüfen', () => gehe('namen'), 'leise')));
+      h('div', { className: 'stapel' }, knopf('Finale hier starten', () => { neuesSpiel(); Object.assign(daten.spiel, { phase: 3, mitte: 0, gesamt: 0, karten: karten() }); sichern(); effekt('finale'); gehe('start', { ersetzen: true }); }, 'rot riesig'), knopf('Namen prüfen', () => gehe('namen'), 'leise')));
   } else if (sp.phase === 1) {
     b.append(bildchen, h('div', { className: 'ergebnis neutral' }, h('h2', {}, 'Noch nicht ganz'), absatz(`In der Tischmitte liegen noch ${sp.mitte} Päckli. Zuerst kommt die Päcklijagd, dann Phase 2, dann das Finale.`)), h('div', { className: 'stapel' }, knopf('Zurück zum Spiel', () => gehe('start'), 'gruen')));
   } else {
-    b.append(bildchen, h('div', { className: 'anleitung' }, absatz(sp.karten >= KARTEN ? `Alle ${KARTEN} Aufgaben sind gespielt. Bereit für die fünf Finalkarten?` : `Gespielt sind ${sp.karten} von ${KARTEN} Aufgaben. Eigentlich kommt das Finale erst danach.`)),
+    b.append(bildchen, h('div', { className: 'anleitung' }, absatz(sp.karten >= karten() ? `Alle ${karten()} Aufgaben sind gespielt. Bereit für die fünf Finalkarten?` : `Gespielt sind ${sp.karten} von ${karten()} Aufgaben. Eigentlich kommt das Finale erst danach.`)),
       h('div', { className: 'stapel' }, knopf('Finale starten', () => finaleStarten(s), 'rot riesig'), knopf('Zurück zum Spiel', () => gehe('start'), 'gruen')));
   }
 }

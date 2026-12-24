@@ -1,8 +1,8 @@
 // Startseite, Einrichtung, Spielbrett, Finale, Regeln und Einstellungen.
 import { daten, sichern, neuesSpiel, allesLoeschen, alsCode, ausCode } from './speicher.js';
-import { effekt, lautstaerke, entsperren } from './audio.js';
-import { kannVorlesen, vorlesen, vorleseStopp } from './vorlesen.js';
-import { h, knopf, absatz, figur, gehe, frage, meldung, eingabe, bild } from './kern.js';
+import { effekt, lautstaerke, entsperren, tonwegSetzen, istIOS } from './audio.js';
+import { kannVorlesen, vorlesen, vorleseStopp, ohneAufnahme } from './vorlesen.js';
+import { h, knopf, absatz, figur, gehe, frage, meldung, eingabe, zaehler, bild } from './kern.js';
 import { SPIELE } from './inhalte.js';
 import { brett, finaleLink, phasenText } from './spielbrett.js';
 
@@ -47,7 +47,7 @@ function namenEditor() {
   const aktiv = () => daten.spiel;
   const male = (fokus = -1) => {
     liste.replaceChildren(...daten.namen.map((n, i) => {
-      const e = h('input', { type: 'text', value: n, maxLength: 16, autocomplete: 'off', autocapitalize: 'words', spellcheck: false, 'aria-label': `Name ${i + 1}`,
+      const e = h('input', { type: 'text', value: n, maxLength: 30, autocomplete: 'off', autocapitalize: 'words', spellcheck: false, 'aria-label': `Name ${i + 1}`,
         onfocus: () => { if (/^Spieler \d+$/.test(e.value)) e.select(); },
         oninput: () => { daten.namen[i] = e.value; sichern(); },
         onkeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const alle = [...liste.querySelectorAll('input')]; (alle[i + 1] || e).focus(); if (!alle[i + 1]) e.blur(); } } });
@@ -112,12 +112,13 @@ function regeln(s, b) {
   const phase = (symbol, t, ...p) => h('section', { className: 'regel' }, figur(symbol), h('div', {}, h('h2', {}, t), p.map((x) => absatz(x))));
   const m = daten.einst.mindest === 1 ? 'ein Päckli' : 'zwei Päckli';
   b.append(
-    phase(bild.symbole.personen, 'Vorbereitung', 'Gedacht für sieben Personen, möglich sind 2 bis 20. Ihr braucht einen Würfel, die Startkarte, 55 gemischte Aufgabenkarten und fünf Finalkarten. Die Finalkarten legt ihr separat bereit.', 'Alle Geschenke liegen eingepackt in der Tischmitte und bleiben bis zum Spielende zu. Tragt die Namen im Uhrzeigersinn ein, so wie ihr sitzt. Alle bleiben während des ganzen Spiels am Tisch.', 'Plant ungefähr 1,5 bis 2,5 Stunden ein, inklusive Auspacken.'),
+    phase(bild.symbole.personen, 'Vorbereitung', `Gedacht für sieben Personen, möglich sind 2 bis 20. Ihr braucht einen Würfel und die ${daten.einst.karten + 6} Karten.`, `Karte 1 ist die Startkarte. Die ${daten.einst.karten} normalen Spielkarten, Nummer 2 bis ${daten.einst.karten + 1}, werden gemischt. Die fünf Finalkarten, Nummer ${daten.einst.karten + 2} bis ${daten.einst.karten + 6}, legt ihr separat bereit und mischt sie nicht.`, 'Alle Geschenke liegen eingepackt in der Tischmitte und bleiben bis zum Spielende zu. Tragt die Namen im Uhrzeigersinn ein, so wie ihr sitzt. Alle bleiben während des ganzen Spiels am Tisch.', 'Plant ungefähr 2 bis 3 Stunden ein, inklusive Auspacken.'),
     phase(bild.symbole.wuerfel, 'Phase 1: Päcklijagd', 'Würfelt reihum im Uhrzeigersinn. Wer eine Sechs würfelt, nimmt ein Päckli aus der Mitte. Danach ist in jedem Fall die nächste Person dran.', 'Ist die Mitte leer, bestätigt ihr in der App den Wechsel zu Phase 2.'),
-    phase(bild.symbole.tausch, 'Phase 2: Kei Hämmige', 'Zieht reihum je eine Karte, lest sie laut vor und führt sie aus. Alle 55 Karten werden gespielt, ohne Zeitlimit. Mit «Aufgabe erledigt» schliesst ihr den Zug ab.', 'Hat die Karte einen QR-Code, scannt ihn oder öffnet das Minispiel von Hand.', 'Eine vollständige Neuverteilung aller Geschenke gibt es nie. In die Tischmitte kommt nichts zurück, ausser ein Päckli wird ausdrücklich für ein Duell eingesetzt.'),
-    phase(bild.symbole.finale, 'Phase 3: Das grosse Finale', 'Nach der 55. Karte spielt ihr nacheinander alle fünf Finalkarten, ohne Zeitlimit. Auf Karte 57 entscheidet Chloé: Sie erschnüffelt eine Person, und diese nimmt sich ein beliebiges Päckli von jemand anderem. Wer am wenigsten Päckli hat, ist dabei geschützt.'),
-    phase(bild.symbole.pantomime, 'Pantomime, Karten 41 bis 45', 'Nur wer darstellt, sieht den Begriff. Nach drei Sekunden Vorbereitung laufen 30 Sekunden. Sprechen und Geräusche sind verboten.', 'Wird er erraten, dürfen beide je ein Päckli klauen: wer dargestellt und wer zuerst richtig geraten hat. Sonst passiert nichts.'),
-    phase(bild.symbole.geraeusch, 'Geräuscheraten, Karten 46 bis 50', 'Ihr habt 30 Sekunden und dürft das Geräusch mehrmals abspielen. Wer zuerst richtig rät, darf ein Päckli klauen. Errät es niemand, passiert nichts.'),
+    phase(bild.symbole.tausch, 'Phase 2: Kei Hämmige', `Zieht reihum je eine Karte, lest sie laut vor und führt sie aus. Alle ${daten.einst.karten} Karten werden gespielt, ohne Zeitlimit. Mit «Aufgabe erledigt» schliesst ihr den Zug ab.`, 'Hat die Karte einen QR-Code, scannt ihn oder öffnet das Minispiel von Hand.', 'Eine vollständige Neuverteilung aller Geschenke gibt es nie. In die Tischmitte kommt nichts zurück, ausser ein Päckli wird ausdrücklich für ein Duell eingesetzt.'),
+    phase(bild.symbole.finale, 'Phase 3: Das grosse Finale', 'Sind alle normalen Spielkarten gespielt, folgen die fünf Finalkarten in ihrer festen Reihenfolge, ohne Zeitlimit. Auf Karte 62 entscheidet Chloé: Sie erschnüffelt eine Person, und diese nimmt sich ein beliebiges Päckli von jemand anderem. Wer am wenigsten Päckli hat, ist dabei geschützt.'),
+    phase(bild.symbole.pantomime, 'Pantomime, Karten 42 bis 46', 'Nur wer darstellt, sieht den Begriff. Nach drei Sekunden Vorbereitung laufen 30 Sekunden. Sprechen und Geräusche sind verboten.', 'Wird er erraten, dürfen beide je ein Päckli klauen: wer dargestellt und wer zuerst richtig geraten hat. Sonst passiert nichts.'),
+    phase(bild.symbole.geraeusch, 'Geräuscheraten, Karten 47 bis 51', 'Ihr habt 30 Sekunden und dürft das Geräusch mehrmals abspielen. Wer zuerst richtig rät, darf ein Päckli klauen. Errät es niemand, passiert nichts.'),
+    phase(bild.symbole.bombe, 'Päckli-Bombe, Karten 36 und 57 bis 60', 'Die Bombe geht fünfmal hoch. Startet sie bei jeder dieser Karten neu: Die Zeit wird jedes Mal frisch ausgelost und bleibt geheim.', 'Ein Päckli wandert im Uhrzeigersinn von Hand zu Hand. Wer es beim Knall hält, darf es behalten.'),
     phase(bild.symbole.start, 'Päckli-Garantie', `Erst nach dem Finale wird nachgezählt. Wer weniger als ${m} hat, sucht sich bei der Person mit den meisten eines aus, bis alle mindestens ${m} haben. Haben mehrere gleich viele, wählt die Person, die das Päckli bekommt.`, 'Alle übrigen Päckli bleiben, wo sie sind, auch wenn sie ungleich verteilt sind. Erst danach wird gemeinsam ausgepackt.'),
     phase(bild.stern, 'Wenn etwas unklar ist', 'Wer kein Päckli hat, spielt trotzdem weiter und kann sich wieder welche holen. Wer eines abgeben müsste und keines hat, gibt nichts ab.', 'Ist eine Aufgabe nicht ausführbar, wird sie übersprungen und der Zug abgeschlossen.', 'Passen mehrere Personen auf eine Aufgabe, entscheidet, wer die Karte gezogen hat, sofern die Karte nichts anderes sagt.', 'Bei Gleichstand in einem Duell wird das Duell wiederholt.', 'Links ist immer die Person, die nach dir an der Reihe ist.'));
 }
@@ -128,6 +129,24 @@ function einstellungen(s, b) {
   const regler = h('input', { type: 'range', min: 0, max: 100, step: 5, id: 'laut', oninput: () => { e.laut = Number(regler.value); wert.textContent = `${e.laut} %`; lautstaerke(); sichern(); dispatchEvent(new Event('laut')); }, onchange: () => effekt('gut') });
   regler.value = e.laut;
   const an = h('input', { type: 'checkbox', role: 'switch', checked: e.animation, onchange: () => { e.animation = an.checked; document.documentElement.classList.toggle('ruhig', !e.animation); sichern(); } });
+  const namenHinweis = h('p', { className: 'klein' });
+  ohneAufnahme(daten.namen).then((l) => { if (l.length) namenHinweis.textContent = `Diese Namen kennt die KI-Stimme nicht, dort springt die Gerätestimme ein: ${l.join(', ')}.`; }).catch(() => {});
+  const tonHilfe = h('div', { className: 'stapel', hidden: true });
+  const tonTest = async () => {
+    if (!e.laut) { meldung('Die Lautstärke steht auf null.', 'fehler'); return; }
+    if (!(await entsperren())) meldung('Der Ton ist noch gesperrt. Tippe nochmals.', 'fehler');
+    effekt('fanfare');
+    tonHilfe.hidden = false;
+    tonHilfe.replaceChildren(h('p', { className: 'fett mitte' }, 'Hörst du die Fanfare?'), h('div', { className: 'zweier' },
+      knopf('Ja', () => { tonHilfe.hidden = true; meldung('Prima, dann ist alles bereit.'); }, 'gruen klein'),
+      knopf('Nein', async () => {
+        await tonwegSetzen(e.tonweg === 'ersatz' ? 'normal' : 'ersatz'); sichern(); effekt('fanfare');
+        tonHilfe.replaceChildren(h('p', { className: 'fett mitte' }, 'Und jetzt? Die App nutzt einen anderen Tonweg.'), h('div', { className: 'zweier' },
+          knopf('Ja, jetzt', () => { tonHilfe.hidden = true; meldung('Gespeichert. Die App bleibt bei diesem Tonweg.'); }, 'gruen klein'), knopf('Immer noch nicht', () => {
+            tonHilfe.replaceChildren(...['Stell das Gerät mit den Tasten an der Seite lauter, während die Fanfare läuft.', istIOS && 'Schalte den Stumm-Modus aus: mit dem Schalter an der Seite oder im Kontrollzentrum mit der Glocke.', 'Trenne Bluetooth-Kopfhörer und Lautsprecher.', 'Schliesse die App ganz und öffne sie neu.'].filter(Boolean).map((t) => absatz(t, 'klein')), knopf('Nochmals testen', tonTest, 'gold klein'));
+          }, 'leise klein')));
+      }, 'leise klein')));
+  };
   const lesen = h('input', { type: 'checkbox', role: 'switch', checked: Boolean(e.vorlesen), disabled: !kannVorlesen, onchange: () => {
     e.vorlesen = lesen.checked; sichern();
     if (!e.vorlesen) { vorleseStopp(); return; }
@@ -145,10 +164,13 @@ function einstellungen(s, b) {
   pruefe();
   const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   b.append(
-    h('section', { className: 'block' }, h('div', { className: 'feldkopf' }, h('label', { htmlFor: 'laut' }, 'Lautstärke'), wert), regler, knopf('Ton testen', async () => { if (!(await entsperren())) { meldung('Der Ton ist noch gesperrt. Tippe nochmals.', 'fehler'); return; } if (!e.laut) { meldung('Die Lautstärke steht auf null.', 'fehler'); return; } effekt('fanfare'); }, 'gold')),
+    h('section', { className: 'block' }, h('div', { className: 'feldkopf' }, h('label', { htmlFor: 'laut' }, 'Lautstärke'), wert), regler, knopf('Ton testen', tonTest, 'gold'), tonHilfe),
     h('section', { className: 'block' }, h('label', { className: 'haken' }, an, h('span', {}, 'Animationen'))),
     h('section', { className: 'block' }, h('label', { className: 'haken' }, lesen, h('span', {}, 'Automatisch vorlesen')),
-      absatz(kannVorlesen ? 'Aufgaben, Ergebnisse und wer am Zug ist. Geheime Begriffe werden nie vorgelesen. Ohne Automatik tippst du bei einem Text auf «Vorlesen».' : 'Dieser Browser kann nicht vorlesen.', 'klein')),
+      absatz(kannVorlesen ? 'Aufgaben, Ergebnisse und wer am Zug ist. Geheime Begriffe werden nie vorgelesen. Ohne Automatik tippst du bei einem Text auf «Vorlesen».' : 'Dieser Browser kann nicht vorlesen.', 'klein'),
+      h('fieldset', { className: 'umschalter' }, h('legend', {}, 'Stimme'), [['ki', 'KI-Stimme'], ['geraet', 'Gerätestimme']].map(([w, t]) => h('label', {}, h('input', { type: 'radio', name: 'stimme', checked: e.stimme === w, onchange: () => { e.stimme = w; sichern(); if (e.laut) vorlesen('Ich lese euch ab jetzt alles vor. Haltet eure Päckli gut fest!', { fehler: (x) => meldung(x, 'fehler') }); } }), h('span', {}, t)))),
+      namenHinweis),
+    h('section', { className: 'block' }, h('div', { className: 'zeile-zaehler' }, h('span', {}, 'Normale Spielkarten'), zaehler(e.karten, Math.max(5, daten.spiel?.phase === 2 ? daten.spiel.karten : 5), () => 200, (w) => { e.karten = w; sichern(); }, 'Aufgabenkarten')), absatz('Druckversion: 59, also die Karten 2 bis 60. Startkarte und Finalkarten zählen hier nicht mit.', 'klein')),
     h('section', { className: 'block' }, h('fieldset', { className: 'umschalter' }, h('legend', {}, 'Päckli-Garantie: mindestens'), [1, 2].map((n) => h('label', {}, h('input', { type: 'radio', name: 'mindest', checked: e.mindest === n, onchange: () => { e.mindest = n; sichern(); effekt('tipp'); } }), h('span', {}, n === 1 ? '1 Päckli' : '2 Päckli')))), absatz('So viele soll jede Person nach dem Finale haben, sofern es reicht.', 'klein')),
     h('section', { className: 'block' }, h('h2', {}, 'QR-Codes'), absatz('Alle Codes für die Spielkarten als PNG und SVG herunterladen oder drucken.'), knopf('QR-Codes erstellen', () => gehe('qr'), 'gold')),
     h('section', { className: 'block' }, h('h2', {}, 'Spielstand übertragen'), absatz('Safari und die App auf dem Home-Bildschirm haben getrennte Spielstände. Kopiere ihn hier und füge ihn am anderen Ort ein. Das taugt auch als Sicherung.', 'klein'),
@@ -164,7 +186,7 @@ function einstellungen(s, b) {
       }, 'leise klein'))),
     h('section', { className: 'block' }, h('h2', {}, 'Offline'), netz,
       !app && absatz('Auf dem iPhone in Safari: Teilen antippen, dann «Zum Home-Bildschirm».', 'klein')),
-    h('section', { className: 'block' }, h('h2', {}, 'Quellen'), h('p', { className: 'klein' }, 'Die Geräusche stammen aus freien Sammlungen (CC0, CC BY, MIT). ', h('a', { href: 'audio/QUELLEN.md', target: '_blank', rel: 'noopener' }, 'Alle Urheberinnen und Urheber'))),
+    h('section', { className: 'block' }, h('h2', {}, 'Quellen'), h('p', { className: 'klein' }, 'Die Geräusche stammen aus freien Sammlungen (CC0, CC BY, MIT). Die Vorlesestimme ist künstlich erzeugt (KI). ', h('a', { href: 'audio/QUELLEN.md', target: '_blank', rel: 'noopener' }, 'Alle Urheberinnen und Urheber'))),
     h('section', { className: 'block' }, h('h2', {}, 'Zurücksetzen'), absatz('Löscht Namen, Spielstand und Einstellungen auf diesem Gerät.', 'klein'), knopf('Alles löschen', async () => {
       if (!(await frage({ titel: 'Alles löschen?', text: 'Namen, Spielstand und Einstellungen gehen verloren. Das lässt sich nicht rückgängig machen.', ja: 'Alles löschen', gefahr: true }))) return;
       allesLoeschen(); location.assign(location.pathname);
